@@ -1,0 +1,12 @@
+{
+  "entity.mave_rats.rat": "Крыса",
+  "item.mave_rats.rat_spawn_egg": "Яйцо призыва крысы",
+  "item.mave_rats.rat_in_hand": "Крыса",
+  "item.mave_rats.rat_in_hand.tooltip.brown": "Дикая",
+  "item.mave_rats.rat_in_hand.tooltip.gray": "Серебристая",
+  "item.mave_rats.rat_in_hand.tooltip.white": "Бледна",
+  "subtitles.mave_rats.entity.rat.squeak": "Писк крысы",
+  "subtitles.mave_rats.entity.rat.hurt": "Крыса повреждена",
+  "subtitles.mave_rats.entity.rat.death": "Крыса убита",
+  "subtitles.mave_rats.entity.rat.fall": "Крыса упала"
+}

@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "MAVE_RATS_RAT_HOLD",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "git/nova/mave_rats/client/RatArmPoseParams",
+        "field": "RAT_HOLD"
+      }
+    }
+  ]
+}

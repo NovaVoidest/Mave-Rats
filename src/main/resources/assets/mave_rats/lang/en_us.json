@@ -1,0 +1,12 @@
+{
+  "entity.mave_rats.rat": "Rat",
+  "item.mave_rats.rat_spawn_egg": "Rat Spawn Egg",
+  "item.mave_rats.rat_in_hand": "Rat",
+  "item.mave_rats.rat_in_hand.tooltip.brown": "Wild",
+  "item.mave_rats.rat_in_hand.tooltip.gray": "Silver",
+  "item.mave_rats.rat_in_hand.tooltip.white": "Pale",
+  "subtitles.mave_rats.entity.rat.squeak": "Rat squeak",
+  "subtitles.mave_rats.entity.rat.hurt": "Rat hurt",
+  "subtitles.mave_rats.entity.rat.death": "Rat death",
+  "subtitles.mave_rats.entity.rat.fall": "Rat fall"
+}
