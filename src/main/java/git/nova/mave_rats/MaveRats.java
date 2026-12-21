@@ -1,6 +1,7 @@
 package git.nova.mave_rats;
 
 import com.mojang.logging.LogUtils;
+import git.nova.mave_rats.common.RatOrderHandler;
 import git.nova.mave_rats.common.RatSpawnHandler;
 import git.nova.mave_rats.entity.RatEntity;
 import git.nova.mave_rats.init.ModEntities;
@@ -35,6 +36,7 @@ public class MaveRats {
 
         NeoForge.EVENT_BUS.register(RatItem.class);
         NeoForge.EVENT_BUS.register(RatSpawnHandler.class);
+        NeoForge.EVENT_BUS.register(RatOrderHandler.class);
     }
 
     private void onRegisterSpawnPlacements(RegisterSpawnPlacementsEvent event) {
@@ -54,6 +56,11 @@ public class MaveRats {
     private void onCreativeTabBuild(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(ModItems.RAT_SPAWN_EGG);
+        }
+        if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
+            event.accept(ModItems.SWISS_CHEESE);
+            event.accept(ModItems.CHEDDAR_CHEESE);
+            event.accept(ModItems.GORGONZOLA_CHEESE);
         }
     }
 }

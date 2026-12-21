@@ -9,6 +9,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -28,11 +30,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import com.mojang.authlib.GameProfile;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 
 import java.util.List;
+import java.util.UUID;
 
 public class RatItem extends Item implements Equipable {
 
@@ -55,6 +61,41 @@ public class RatItem extends Item implements Equipable {
         CompoundTag tag = stack.getOrDefault(DataComponents.ENTITY_DATA, CustomData.EMPTY).copyTag();
         RatEntity.Variant variant = RatEntity.Variant.byId(tag.getInt("Variant"));
         tooltipComponents.add(Component.translatable(variant.getTooltipKey()).withStyle(ChatFormatting.GRAY));
+        RatEntity.Role role = RatEntity.Role.byId(tag.getInt("Role"));
+        if (role.hasTooltip()) {
+            Style roleStyle = switch (role) {
+                case SWISS -> Style.EMPTY.withColor(ChatFormatting.YELLOW);
+                case CHEDDAR -> Style.EMPTY.withColor(ChatFormatting.RED);
+                case GORGONZOLA -> Style.EMPTY.withColor(TextColor.fromRgb(0x00FF9D));
+                default -> Style.EMPTY.withColor(ChatFormatting.GOLD);
+            };
+            tooltipComponents.add(Component.translatable(role.getTooltipKey()).withStyle(roleStyle));
+        }
+        if (tag.hasUUID("Owner")) {
+            UUID ownerUuid = tag.getUUID("Owner");
+            String ownerName = tag.getString("OwnerName");
+            if (ownerName.isEmpty()) {
+                ownerName = lookupOwnerName(ownerUuid);
+            }
+            if (ownerName != null && !ownerName.isEmpty()) {
+                tooltipComponents.add(Component.translatable(
+                        "item." + git.nova.mave_rats.MaveRats.MODID + ".rat_in_hand.tooltip.owner",
+                        ownerName).withStyle(ChatFormatting.GRAY));
+            }
+        }
+    }
+
+    private static String lookupOwnerName(UUID uuid) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            Player player = mc.level.getPlayerByUUID(uuid);
+            if (player != null) return player.getName().getString();
+        }
+        if (mc.getConnection() != null) {
+            PlayerInfo info = mc.getConnection().getPlayerInfo(uuid);
+            if (info != null) return info.getProfile().getName();
+        }
+        return null;
     }
 
     public static ItemStack capture(RatEntity rat) {
@@ -65,6 +106,19 @@ public class RatItem extends Item implements Equipable {
             tag.remove(key);
         }
         tag.putString("id", EntityType.getKey(rat.getType()).toString());
+        UUID ownerUuid = rat.getOwnerUUID();
+        if (ownerUuid != null) {
+            String ownerName = null;
+            if (rat.getOwner() instanceof Player ownerPlayer) {
+                ownerName = ownerPlayer.getName().getString();
+            } else if (rat.level() instanceof ServerLevel serverLevel) {
+                GameProfile profile = serverLevel.getServer().getProfileCache().get(ownerUuid).orElse(null);
+                if (profile != null) ownerName = profile.getName();
+            }
+            if (ownerName != null && !ownerName.isEmpty()) {
+                tag.putString("OwnerName", ownerName);
+            }
+        }
         CustomData.set(DataComponents.ENTITY_DATA, stack, tag);
         if (rat.hasCustomName()) {
             stack.set(DataComponents.CUSTOM_NAME, rat.getCustomName());
@@ -91,9 +145,7 @@ public class RatItem extends Item implements Equipable {
         rat.hasImpulse = true;
         serverLevel.gameEvent(player, GameEvent.ENTITY_PLACE, player.blockPosition());
 
-        if (!player.getAbilities().instabuild) {
-            stack.shrink(1);
-        }
+        stack.shrink(1);
         return InteractionResultHolder.consume(stack);
     }
 
@@ -155,8 +207,13 @@ public class RatItem extends Item implements Equipable {
         Player player = context.getPlayer();
         if (ModEntities.RAT.get().spawn(serverLevel, stack, player, spawnPos,
                 MobSpawnType.SPAWN_EGG, spawnPos.equals(clicked) && face == Direction.UP, false) != null) {
-            if (player != null && !player.getAbilities().instabuild) {
-                stack.shrink(1);
+            if (player != null) {
+                // Creative's useItemOn restores the original stack count after this method returns,
+                // so replace the inventory slot with a different stack to make the consumption stick.
+                ItemStack remainder = stack.getCount() <= 1
+                        ? ItemStack.EMPTY
+                        : stack.copyWithCount(stack.getCount() - 1);
+                player.setItemInHand(context.getHand(), remainder);
             }
             level.gameEvent(player, GameEvent.ENTITY_PLACE, clicked);
         }

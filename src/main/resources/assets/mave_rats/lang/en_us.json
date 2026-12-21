@@ -2,11 +2,18 @@
   "entity.mave_rats.rat": "Rat",
   "item.mave_rats.rat_spawn_egg": "Rat Spawn Egg",
   "item.mave_rats.rat_in_hand": "Rat",
+  "item.mave_rats.swiss_cheese": "Swiss",
+  "item.mave_rats.cheddar_cheese": "Cheddar",
+  "item.mave_rats.gorgonzola_cheese": "Gorgonzola",
   "item.mave_rats.rat_in_hand.tooltip.brown": "Wild",
   "item.mave_rats.rat_in_hand.tooltip.gray": "Silver",
   "item.mave_rats.rat_in_hand.tooltip.white": "Pale",
-  "subtitles.mave_rats.entity.rat.squeak": "Rat squeak",
+  "item.mave_rats.rat_in_hand.role.swiss": "Facteur",
+  "item.mave_rats.rat_in_hand.role.cheddar": "Warrior",
+  "item.mave_rats.rat_in_hand.role.gorgonzola": "Thief",
+  "item.mave_rats.rat_in_hand.tooltip.owner": "Owner: %s",
+  "subtitles.mave_rats.entity.rat.squeak": "Rat eeks",
   "subtitles.mave_rats.entity.rat.hurt": "Rat hurt",
-  "subtitles.mave_rats.entity.rat.death": "Rat death",
-  "subtitles.mave_rats.entity.rat.fall": "Rat fall"
+  "subtitles.mave_rats.entity.rat.death": "Rat dies",
+  "subtitles.mave_rats.entity.rat.fall": "Rat slaps"
 }

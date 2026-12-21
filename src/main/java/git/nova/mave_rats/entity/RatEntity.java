@@ -3,6 +3,7 @@ package git.nova.mave_rats.entity;
 import com.mojang.logging.LogUtils;
 import git.nova.mave_rats.MaveRats;
 import git.nova.mave_rats.init.ModEntities;
+import git.nova.mave_rats.init.ModItems;
 import git.nova.mave_rats.init.ModSoundEvents;
 import git.nova.mave_rats.item.RatItem;
 import net.minecraft.core.BlockPos;
@@ -24,6 +25,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -31,16 +33,21 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
@@ -77,7 +84,38 @@ public class RatEntity extends TamableAnimal {
         }
     }
 
+    public enum Role {
+        NONE(0, ""),
+        SWISS(1, "swiss"),
+        CHEDDAR(2, "cheddar"),
+        GORGONZOLA(3, "gorgonzola");
+
+        private static final Role[] BY_ID = values();
+        final int id;
+        final String name;
+
+        Role(int id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        public static Role byId(int id) {
+            if (id < 0 || id >= BY_ID.length) return NONE;
+            return BY_ID[id];
+        }
+
+        public boolean hasTooltip() {
+            return this != NONE;
+        }
+
+        public String getTooltipKey() {
+            return "item." + MaveRats.MODID + ".rat_in_hand.role." + name;
+        }
+    }
+
     private static final EntityDataAccessor<Integer> DATA_VARIANT =
+            SynchedEntityData.defineId(RatEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ROLE =
             SynchedEntityData.defineId(RatEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ItemStack> DATA_BUNDLE =
             SynchedEntityData.defineId(RatEntity.class, EntityDataSerializers.ITEM_STACK);
@@ -88,6 +126,8 @@ public class RatEntity extends TamableAnimal {
     public final AnimationState standingAnimationState = new AnimationState();
 
     private UUID deliveryTarget;
+    private UUID attackOrderTarget;
+    private UUID stealTarget;
     private boolean hasTeleported;
     private boolean hasStoredVariant;
 
@@ -99,20 +139,22 @@ public class RatEntity extends TamableAnimal {
     protected void registerGoals() {
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
-        goalSelector.addGoal(3, new PanicGoal(this, 1.5));
+        goalSelector.addGoal(3, new CheddarMeleeAttackGoal(this, 1.2, true));
+        goalSelector.addGoal(3, new RoleAwarePanicGoal(this, 1.5));
         goalSelector.addGoal(4, new DeliveryAwareFollowOwnerGoal(this, 1.0, 10.0F, 5.0F));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 
-        targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
-        targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+        targetSelector.addGoal(1, new RoleOwnerHurtByTargetGoal(this));
+        targetSelector.addGoal(2, new RoleOwnerHurtTargetGoal(this));
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_VARIANT, 0);
+        builder.define(DATA_ROLE, 0);
         builder.define(DATA_BUNDLE, ItemStack.EMPTY);
     }
 
@@ -120,12 +162,19 @@ public class RatEntity extends TamableAnimal {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Variant", getVariant().id);
+        tag.putInt("Role", getRole().id);
         if (!getBundle().isEmpty()) {
             tag.put("Bundle", getBundle().save(registryAccess(), new CompoundTag()));
         }
         if (deliveryTarget != null) {
             tag.putUUID("DeliveryTarget", deliveryTarget);
             tag.putBoolean("HasTeleported", hasTeleported);
+        }
+        if (attackOrderTarget != null) {
+            tag.putUUID("AttackOrderTarget", attackOrderTarget);
+        }
+        if (stealTarget != null) {
+            tag.putUUID("StealTarget", stealTarget);
         }
     }
 
@@ -136,12 +185,21 @@ public class RatEntity extends TamableAnimal {
             setVariant(Variant.byId(tag.getInt("Variant")));
             hasStoredVariant = true;
         }
+        if (tag.contains("Role")) {
+            setRole(Role.byId(tag.getInt("Role")));
+        }
         if (tag.contains("Bundle")) {
             setBundle(ItemStack.parseOptional(registryAccess(), tag.getCompound("Bundle")));
         }
         if (tag.hasUUID("DeliveryTarget")) {
             deliveryTarget = tag.getUUID("DeliveryTarget");
             hasTeleported = tag.getBoolean("HasTeleported");
+        }
+        if (tag.hasUUID("AttackOrderTarget")) {
+            attackOrderTarget = tag.getUUID("AttackOrderTarget");
+        }
+        if (tag.hasUUID("StealTarget")) {
+            stealTarget = tag.getUUID("StealTarget");
         }
     }
 
@@ -151,6 +209,75 @@ public class RatEntity extends TamableAnimal {
 
     public void setVariant(Variant v) {
         entityData.set(DATA_VARIANT, v.id);
+    }
+
+    public Role getRole() {
+        return Role.byId(entityData.get(DATA_ROLE));
+    }
+
+    public void setRole(Role role) {
+        entityData.set(DATA_ROLE, role.id);
+    }
+
+    public boolean isAvailableForOrder() {
+        return getRole() != Role.NONE
+                && !isOrderedToSit()
+                && deliveryTarget == null
+                && stealTarget == null
+                && !hasBundle();
+    }
+
+    public void orderAttack(LivingEntity target) {
+        if (getRole() != Role.CHEDDAR) return;
+        if (target == null || !target.isAlive() || target == this) return;
+        if (isTame() && isOwnedBy(target)) return;
+        attackOrderTarget = target.getUUID();
+        setOrderedToSit(false);
+        setTarget(target);
+    }
+
+    public void orderSteal(ServerPlayer target, Player owner) {
+        if (getRole() != Role.GORGONZOLA) return;
+        if (target == null || !target.isAlive() || target == owner) return;
+        if (deliveryTarget != null || hasBundle()) return;
+        stealTarget = target.getUUID();
+        attackOrderTarget = null;
+        setTarget(null);
+        setOrderedToSit(false);
+        getNavigation().stop();
+    }
+
+    private static Role roleForCheese(ItemStack stack) {
+        Item item = stack.getItem();
+        if (item == ModItems.SWISS_CHEESE.get()) return Role.SWISS;
+        if (item == ModItems.CHEDDAR_CHEESE.get()) return Role.CHEDDAR;
+        if (item == ModItems.GORGONZOLA_CHEESE.get()) return Role.GORGONZOLA;
+        return Role.NONE;
+    }
+
+    private static net.minecraft.core.particles.SimpleParticleType particlesForRole(Role role) {
+        return switch (role) {
+            case SWISS -> net.minecraft.core.particles.ParticleTypes.END_ROD;
+            case CHEDDAR -> net.minecraft.core.particles.ParticleTypes.RAID_OMEN;
+            case GORGONZOLA -> net.minecraft.core.particles.ParticleTypes.TRIAL_OMEN;
+            default -> net.minecraft.core.particles.ParticleTypes.END_ROD;
+        };
+    }
+
+    private void applyCheeseRole(Role role) {
+        Role previous = getRole();
+        if (previous == role) return;
+        if (previous == Role.GORGONZOLA && stealTarget != null) {
+            abortSteal();
+        }
+        if (previous == Role.SWISS && deliveryTarget != null) {
+            abortDelivery();
+        }
+        if (previous == Role.CHEDDAR) {
+            attackOrderTarget = null;
+            setTarget(null);
+        }
+        setRole(role);
     }
 
     public ItemStack getBundle() {
@@ -180,6 +307,7 @@ public class RatEntity extends TamableAnimal {
                 .add(Attributes.STEP_HEIGHT, 2.0)
                 .add(Attributes.MAX_HEALTH, 10.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
+                .add(Attributes.ATTACK_DAMAGE, 2.0)
                 .add(Attributes.FOLLOW_RANGE, 16.0);
     }
 
@@ -192,9 +320,10 @@ public class RatEntity extends TamableAnimal {
                 return InteractionResult.SUCCESS;
             }
             boolean isTaming = !isTame() && isFood(stack);
+            boolean isCheese = roleForCheese(stack) != Role.NONE;
             boolean isTargetRetrieval = hasBundle() && deliveryTarget != null && player.getUUID().equals(deliveryTarget);
             boolean isOwnerAction = isTame() && isOwnedBy(player);
-            return isTaming || isTargetRetrieval || isOwnerAction ? InteractionResult.SUCCESS : InteractionResult.PASS;
+            return isTaming || isCheese || isTargetRetrieval || isOwnerAction ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
 
         ServerPlayer serverPlayer = (ServerPlayer) player;
@@ -206,6 +335,21 @@ public class RatEntity extends TamableAnimal {
 
         if (hasBundle() && deliveryTarget != null && player.getUUID().equals(deliveryTarget)) {
             giveBundleToPlayer(player);
+            return InteractionResult.SUCCESS;
+        }
+
+        Role cheeseRole = roleForCheese(stack);
+        if (cheeseRole != Role.NONE) {
+            applyCheeseRole(cheeseRole);
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
+            playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 0.6F, 1.2F);
+            if (level() instanceof ServerLevel serverLevel) {
+                serverLevel.sendParticles(particlesForRole(cheeseRole),
+                        getX(), getY() + getBbHeight() * 0.6, getZ(),
+                        8, 0.25, 0.25, 0.25, 0.02);
+            }
             return InteractionResult.SUCCESS;
         }
 
@@ -234,7 +378,7 @@ public class RatEntity extends TamableAnimal {
                 return InteractionResult.SUCCESS;
             }
 
-            if (stack.has(DataComponents.CUSTOM_NAME)) {
+            if (stack.has(DataComponents.CUSTOM_NAME) && getRole() == Role.SWISS) {
                 String targetName = stack.getHoverName().getString().trim();
 
                 if (matchesPlayerName(serverPlayer, targetName)) {
@@ -300,10 +444,40 @@ public class RatEntity extends TamableAnimal {
             this.standingAnimationState.animateWhen(!this.isInSittingPose() && !this.walkAnimation.isMoving(), this.tickCount);
             return;
         }
-        if (deliveryTarget == null || !onGround()) return;
-
         ServerLevel serverLevel = (ServerLevel) level();
-        ServerPlayer target = (ServerPlayer) serverLevel.getPlayerByUUID(deliveryTarget);
+
+        if (stealTarget != null) {
+            if (getRole() == Role.GORGONZOLA) {
+                tickSteal(serverLevel);
+            } else {
+                abortSteal();
+            }
+            return;
+        }
+
+        if (attackOrderTarget != null) {
+            if (getRole() != Role.CHEDDAR) {
+                attackOrderTarget = null;
+            } else {
+                LivingEntity target = resolveLiving(serverLevel, attackOrderTarget);
+                if (target == null || !target.isAlive() || target == this
+                        || (isTame() && isOwnedBy(target))
+                        || target.distanceToSqr(this) > 48.0 * 48.0) {
+                    attackOrderTarget = null;
+                } else if (getTarget() != target) {
+                    setTarget(target);
+                }
+            }
+        }
+
+        if (deliveryTarget == null) return;
+        if (getRole() != Role.SWISS) {
+            abortDelivery();
+            return;
+        }
+        if (!onGround()) return;
+
+        ServerPlayer target = serverLevel.getServer().getPlayerList().getPlayer(deliveryTarget);
 
         if (target == null || !target.isAlive()) {
             abortDelivery();
@@ -322,6 +496,70 @@ public class RatEntity extends TamableAnimal {
             getNavigation().stop();
             getLookControl().setLookAt(target, 90.0F, 90.0F);
         }
+    }
+
+    private static LivingEntity resolveLiving(ServerLevel level, UUID uuid) {
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(uuid);
+        if (player != null) return player;
+        Entity entity = level.getEntity(uuid);
+        return entity instanceof LivingEntity living ? living : null;
+    }
+
+    private void tickSteal(ServerLevel serverLevel) {
+        if (hasBundle()) {
+            UUID ownerUuid = getOwnerUUID();
+            ServerPlayer owner = ownerUuid == null ? null : serverLevel.getServer().getPlayerList().getPlayer(ownerUuid);
+            if (owner == null || !owner.isAlive()) {
+                spawnAtLocation(getBundle());
+                setBundle(ItemStack.EMPTY);
+                stealTarget = null;
+                return;
+            }
+            double dist = distanceToSqr(owner);
+            if (dist > 2.5 * 2.5) {
+                getNavigation().moveTo(owner, 1.2);
+                getLookControl().setLookAt(owner, 30.0F, 30.0F);
+            } else {
+                getNavigation().stop();
+                getLookControl().setLookAt(owner, 90.0F, 90.0F);
+                giveBundleToPlayer(owner);
+                stealTarget = null;
+            }
+            return;
+        }
+
+        ServerPlayer target = serverLevel.getServer().getPlayerList().getPlayer(stealTarget);
+        if (target == null || !target.isAlive()) {
+            stealTarget = null;
+            return;
+        }
+
+        double dist = distanceToSqr(target);
+        if (dist > 1.8 * 1.8) {
+            getNavigation().moveTo(target, 1.2);
+            getLookControl().setLookAt(target, 30.0F, 30.0F);
+        } else {
+            getNavigation().stop();
+            getLookControl().setLookAt(target, 90.0F, 90.0F);
+            ItemStack held = target.getMainHandItem();
+            if (!held.isEmpty()) {
+                ItemStack stolen = held.copy();
+                target.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                target.containerMenu.broadcastChanges();
+                setBundle(stolen);
+                playSound(net.minecraft.sounds.SoundEvents.ITEM_PICKUP, 0.8F, 1.0F);
+            } else {
+                stealTarget = null;
+            }
+        }
+    }
+
+    private void abortSteal() {
+        if (!getBundle().isEmpty()) {
+            spawnAtLocation(getBundle());
+        }
+        setBundle(ItemStack.EMPTY);
+        stealTarget = null;
     }
 
     private void teleportToTarget(ServerPlayer target) {
@@ -358,6 +596,15 @@ public class RatEntity extends TamableAnimal {
         }
         setBundle(ItemStack.EMPTY);
         deliveryTarget = null;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (!level().isClientSide && hasBundle()) {
+            spawnAtLocation(getBundle());
+            setBundle(ItemStack.EMPTY);
+        }
+        super.die(source);
     }
 
     @Override
@@ -434,14 +681,67 @@ public class RatEntity extends TamableAnimal {
             super(rat, speed, startDist, stopDist);
         }
 
+        private boolean isBusy() {
+            return deliveryTarget != null || stealTarget != null || getTarget() != null;
+        }
+
         @Override
         public boolean canUse() {
-            return onGround() && deliveryTarget == null && super.canUse();
+            return onGround() && !isBusy() && super.canUse();
         }
 
         @Override
         public boolean canContinueToUse() {
-            return onGround() && deliveryTarget == null && super.canContinueToUse();
+            return onGround() && !isBusy() && super.canContinueToUse();
+        }
+    }
+
+    private class RoleOwnerHurtByTargetGoal extends OwnerHurtByTargetGoal {
+        public RoleOwnerHurtByTargetGoal(RatEntity rat) {
+            super(rat);
+        }
+
+        @Override
+        public boolean canUse() {
+            return getRole() == Role.CHEDDAR && super.canUse();
+        }
+    }
+
+    private class RoleOwnerHurtTargetGoal extends OwnerHurtTargetGoal {
+        public RoleOwnerHurtTargetGoal(RatEntity rat) {
+            super(rat);
+        }
+
+        @Override
+        public boolean canUse() {
+            return getRole() == Role.CHEDDAR && super.canUse();
+        }
+    }
+
+    private class CheddarMeleeAttackGoal extends MeleeAttackGoal {
+        public CheddarMeleeAttackGoal(PathfinderMob mob, double speedModifier, boolean followingTargetEvenIfNotSeen) {
+            super(mob, speedModifier, followingTargetEvenIfNotSeen);
+        }
+
+        @Override
+        public boolean canUse() {
+            return getRole() == Role.CHEDDAR && super.canUse();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return getRole() == Role.CHEDDAR && super.canContinueToUse();
+        }
+    }
+
+    private class RoleAwarePanicGoal extends PanicGoal {
+        public RoleAwarePanicGoal(PathfinderMob mob, double speedModifier) {
+            super(mob, speedModifier);
+        }
+
+        @Override
+        public boolean canUse() {
+            return getRole() != Role.CHEDDAR && super.canUse();
         }
     }
 }
