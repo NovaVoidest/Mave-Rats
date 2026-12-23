@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "cheese_type=none": { "model": "mave_rats:block/cheese_cauldron" },
+    "cheese_type=swiss": { "model": "mave_rats:block/cheese_cauldron" },
+    "cheese_type=cheddar": { "model": "mave_rats:block/cheese_cauldron" },
+    "cheese_type=gorgonzola": { "model": "mave_rats:block/cheese_cauldron" }
+  }
+}
+

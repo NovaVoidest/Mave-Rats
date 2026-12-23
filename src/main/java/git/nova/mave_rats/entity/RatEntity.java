@@ -347,8 +347,8 @@ public class RatEntity extends TamableAnimal {
             playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 0.6F, 1.2F);
             if (level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(particlesForRole(cheeseRole),
-                        getX(), getY() + getBbHeight() * 0.6, getZ(),
-                        8, 0.25, 0.25, 0.25, 0.02);
+                        getX(), getY() + getBbHeight() * 0.7, getZ(),
+                        8, 0.3, 0.2, 0.3, 0.04);
             }
             return InteractionResult.SUCCESS;
         }

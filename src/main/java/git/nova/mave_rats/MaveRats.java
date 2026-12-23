@@ -1,9 +1,11 @@
 package git.nova.mave_rats;
 
 import com.mojang.logging.LogUtils;
+import git.nova.mave_rats.common.ModCauldronInteractions;
 import git.nova.mave_rats.common.RatOrderHandler;
 import git.nova.mave_rats.common.RatSpawnHandler;
 import git.nova.mave_rats.entity.RatEntity;
+import git.nova.mave_rats.init.ModBlocks;
 import git.nova.mave_rats.init.ModEntities;
 import git.nova.mave_rats.init.ModItems;
 import git.nova.mave_rats.init.ModSoundEvents;
@@ -28,7 +30,9 @@ public class MaveRats {
     public MaveRats(IEventBus modEventBus, ModContainer modContainer) {
         ModSoundEvents.register(modEventBus);
         ModEntities.register(modEventBus);
+        ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
+        ModCauldronInteractions.register();
 
         modEventBus.addListener(this::onRegisterSpawnPlacements);
         modEventBus.addListener(this::onAttributeCreate);

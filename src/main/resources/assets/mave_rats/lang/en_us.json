@@ -5,6 +5,8 @@
   "item.mave_rats.swiss_cheese": "Swiss",
   "item.mave_rats.cheddar_cheese": "Cheddar",
   "item.mave_rats.gorgonzola_cheese": "Gorgonzola",
+  "block.mave_rats.milk_cauldron": "Milk Cauldron",
+  "block.mave_rats.cheese_cauldron": "Cheese Cauldron",
   "item.mave_rats.rat_in_hand.tooltip.brown": "Wild",
   "item.mave_rats.rat_in_hand.tooltip.gray": "Silver",
   "item.mave_rats.rat_in_hand.tooltip.white": "Pale",
