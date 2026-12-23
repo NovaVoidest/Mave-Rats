@@ -1,25 +1,46 @@
 
-Installation information
+Mave's Rats
 =======
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+"Squeak-squeak, Chirp-chirp"
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+A mod by NovaVoidest and zzzinz that adds tameable rats and plenty of functions to them.
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+**Before starting a world it is recommended to enable bundles experimental feature or else the rat-mail would not be available!**
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+The first feature that mod adds that you can come across randomly is the Star-Mob of the mod:
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+## Rats
+May be easily tamed by feeding it any food! can be picked up by clicking with shift + right-click on the rat itself,
+transporting it to the player's inventory, inside you will be able to see the rat's species, it's owner(if it is tamed),
+and it's occupation.
+
+## Rat's Occupations
+Currently there is only 3 rat occupations in the mod:
+
+- Facteur ( Mailman ) - Assigned by feeding a rat Swiss Cheese, gives a rat an ability to deliver mail in bundles, titled
+as the name of recipient ( **Needs bundles to work, do not forget to enable your bundles!** ).
+- Warrior - Assigned by feeding a rat Cheddar Cheese, gives a rat an ability ~~to be a violent and unmerciful blood-thirsty murderer~~
+to attack mobs and players, 
+defending it's owner, and following their orders. (*of course, if there is one*). 
+- Thief - Assigned by feeding a rat Gorgonzola Cheese, gives a rat an ability to steal items out of player's mainhands, 
+by the order of it's owner.
+
+## Cheese Crafts
+To craft cheeses you obviously need heat and milk, just dump the whole bucket of milk right into the cauldron
+placed above a heat source ( *Magma/Lava/Any Campfire/Fire/e.t.c.* ). Then, when the milk will start boiling, pour some 
+potions to start a biological reaction in the cauldron, here is a little guide for you on what potions make what cheeses:
+
+**Potion of Swiftness = Swiss Cheese** \
+**Potion of Strength = Cheddar Cheese** \
+**Potion of Invisibility = Gorgonzola Cheese**
+
+And that's it, Enjoy the mod!
+
+— Nova
+
+
+
+
+
+
