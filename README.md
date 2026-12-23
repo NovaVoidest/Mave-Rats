@@ -31,9 +31,9 @@ To craft cheeses you obviously need heat and milk, just dump the whole bucket of
 placed above a heat source ( *Magma/Lava/Any Campfire/Fire/e.t.c.* ). Then, when the milk will start boiling, pour some 
 potions to start a biological reaction in the cauldron, here is a little guide for you on what potions make what cheeses:
 
-**Potion of Swiftness = Swiss Cheese** \
-**Potion of Strength = Cheddar Cheese** \
-**Potion of Invisibility = Gorgonzola Cheese**
+- **Potion of Swiftness = Swiss Cheese** 
+- **Potion of Strength = Cheddar Cheese** 
+- **Potion of Invisibility = Gorgonzola Cheese**
 
 And that's it, Enjoy the mod!
 
