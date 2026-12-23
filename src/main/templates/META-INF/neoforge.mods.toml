@@ -42,11 +42,11 @@ displayName="${mod_name}" #mandatory
 #credits="" #optional
 
 # The authors of the mod, displayed in the mod UI (optional)
-authors="NovaVoidest"
+authors="NovaVoidest & zzzinzz"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-A mod that adds tameable, holdable, and delivery-capable rats.
+A mod that adds tameable, cuddly, violent rats.
 '''
 
 # The file containing enum extensions for this mod.
