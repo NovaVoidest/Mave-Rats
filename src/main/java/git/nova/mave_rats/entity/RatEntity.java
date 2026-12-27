@@ -400,9 +400,40 @@ public class RatEntity extends TamableAnimal {
         return super.mobInteract(player, hand);
     }
 
+    private static volatile boolean rpNameLookupInitialized = false;
+    private static java.lang.reflect.Method rpGetNicknameMethod = null;
+
+    private static String getRpNickname(ServerPlayer player) {
+        if (!rpNameLookupInitialized) {
+            rpNameLookupInitialized = true;
+            if (net.neoforged.fml.ModList.get().isLoaded("nova_rp_engine")) {
+                try {
+                    Class<?> helper = Class.forName("git.nova.nova_rp_engine.util.RpNameHelper");
+                    rpGetNicknameMethod = helper.getMethod("getNickname", ServerPlayer.class);
+                } catch (Throwable ignored) {
+                    rpGetNicknameMethod = null;
+                }
+            }
+        }
+        if (rpGetNicknameMethod != null) {
+            try {
+                Object result = rpGetNicknameMethod.invoke(null, player);
+                if (result instanceof String s && !s.isBlank()) {
+                    return s;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
     private static boolean matchesPlayerName(ServerPlayer player, String name) {
-        return player.getScoreboardName().equalsIgnoreCase(name)
-                || player.getDisplayName().getString().equalsIgnoreCase(name);
+        if (player.getScoreboardName().equalsIgnoreCase(name)
+                || player.getDisplayName().getString().equalsIgnoreCase(name)) {
+            return true;
+        }
+        String rpNick = getRpNickname(player);
+        return rpNick != null && rpNick.equalsIgnoreCase(name);
     }
 
     private void captureRat(Player player, InteractionHand hand) {
