@@ -73,11 +73,8 @@ public class RatItem extends Item implements Equipable {
         }
         if (tag.hasUUID("Owner")) {
             UUID ownerUuid = tag.getUUID("Owner");
-            String ownerName = tag.getString("OwnerName");
-            if (ownerName.isEmpty()) {
-                ownerName = lookupOwnerName(ownerUuid);
-            }
-            if (ownerName != null && !ownerName.isEmpty()) {
+            Component ownerName = lookupOwnerComponent(ownerUuid, tag.getString("OwnerName"));
+            if (ownerName != null) {
                 tooltipComponents.add(Component.translatable(
                         "item." + git.nova.mave_rats.MaveRats.MODID + ".rat_in_hand.tooltip.owner",
                         ownerName).withStyle(ChatFormatting.GRAY));
@@ -85,15 +82,28 @@ public class RatItem extends Item implements Equipable {
         }
     }
 
-    private static String lookupOwnerName(UUID uuid) {
+    private static Component lookupOwnerComponent(UUID uuid, String fallbackName) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.getConnection() != null) {
+            PlayerInfo info = mc.getConnection().getPlayerInfo(uuid);
+            if (info != null && info.getTabListDisplayName() != null) {
+                return info.getTabListDisplayName();
+            }
+        }
         if (mc.level != null) {
             Player player = mc.level.getPlayerByUUID(uuid);
-            if (player != null) return player.getName().getString();
+            if (player != null) {
+                return player.getDisplayName();
+            }
+        }
+        if (fallbackName != null && !fallbackName.isEmpty()) {
+            return Component.literal(fallbackName);
         }
         if (mc.getConnection() != null) {
             PlayerInfo info = mc.getConnection().getPlayerInfo(uuid);
-            if (info != null) return info.getProfile().getName();
+            if (info != null) {
+                return Component.literal(info.getProfile().getName());
+            }
         }
         return null;
     }
@@ -109,7 +119,12 @@ public class RatItem extends Item implements Equipable {
         UUID ownerUuid = rat.getOwnerUUID();
         if (ownerUuid != null) {
             String ownerName = null;
-            if (rat.getOwner() instanceof Player ownerPlayer) {
+            if (rat.getOwner() instanceof net.minecraft.server.level.ServerPlayer serverOwner) {
+                ownerName = RatEntity.getRpNickname(serverOwner);
+                if (ownerName == null || ownerName.isEmpty()) {
+                    ownerName = serverOwner.getName().getString();
+                }
+            } else if (rat.getOwner() instanceof Player ownerPlayer) {
                 ownerName = ownerPlayer.getName().getString();
             } else if (rat.level() instanceof ServerLevel serverLevel) {
                 GameProfile profile = serverLevel.getServer().getProfileCache().get(ownerUuid).orElse(null);

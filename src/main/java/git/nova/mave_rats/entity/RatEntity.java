@@ -403,7 +403,7 @@ public class RatEntity extends TamableAnimal {
     private static volatile boolean rpNameLookupInitialized = false;
     private static java.lang.reflect.Method rpGetNicknameMethod = null;
 
-    private static String getRpNickname(ServerPlayer player) {
+    public static String getRpNickname(ServerPlayer player) {
         if (!rpNameLookupInitialized) {
             rpNameLookupInitialized = true;
             if (net.neoforged.fml.ModList.get().isLoaded("nova_rp_engine")) {
